@@ -1,0 +1,87 @@
+// The deal finder: hash routing, search, filters and sort, all client-side
+// over the deals in data.js. Nothing is fetched: the page works from its
+// own files alone.
+//
+//   #/            the list, with search and filters
+//   #/deal/<id>   one deal, with a cross-store comparison when the same
+//                 product is listed at another store
+//
+// window.__shotReady is false while a page renders and true once it is on
+// screen, so a screenshot script knows when to capture.
+
+import { deals, CATEGORIES, STORES } from './data.js';
+import { applyFilters, initialStateFromParams } from './filters.js';
+import { dealGrid, statsBar, countLine, dealDetail, notFound } from './views.js';
+
+const app = document.getElementById('deals');
+const detail = document.getElementById('detail');
+const stats = document.getElementById('stats');
+const count = document.getElementById('count');
+const q = document.getElementById('q');
+const category = document.getElementById('category');
+const store = document.getElementById('store');
+const mindisc = document.getElementById('mindisc');
+const sort = document.getElementById('sort');
+
+function option(value, label) {
+  const el = document.createElement('option');
+  el.value = value;
+  el.textContent = label;
+  return el;
+}
+
+category.append(option('', 'All categories'), ...CATEGORIES.map((c) => option(c, c)));
+store.append(option('', 'All stores'), ...STORES.map((s) => option(s, s)));
+
+// A shared link can preset the toolbar: ?q=airpods&mindisc=50&sort=percent
+// opens the finder already filtered. Unknown values are ignored.
+const preset = initialStateFromParams(new URLSearchParams(location.search));
+if (preset.q !== undefined) q.value = preset.q;
+if (preset.category !== undefined && CATEGORIES.includes(preset.category)) category.value = preset.category;
+if (preset.store !== undefined && STORES.includes(preset.store)) store.value = preset.store;
+if (preset.mindisc !== undefined) mindisc.value = String(preset.mindisc);
+if (preset.sort !== undefined) sort.value = preset.sort;
+
+function state() {
+  return {
+    q: q.value,
+    category: category.value,
+    store: store.value,
+    mindisc: Number(mindisc.value),
+    sort: sort.value,
+  };
+}
+
+function render() {
+  window.__shotReady = false;
+  stats.innerHTML = statsBar(deals);
+  const match = location.hash.match(/^#\/deal\/([^/?#]+)/);
+  if (match) {
+    document.body.classList.add('detail-mode');
+    const id = decodeURIComponent(match[1]);
+    const found = deals.find((d) => d.id === id);
+    app.innerHTML = '';
+    count.textContent = '';
+    detail.innerHTML = found
+      ? dealDetail(found, deals.filter((d) => d.title === found.title))
+      : notFound(id);
+    document.title = `${found ? found.title : 'No such deal'} | Black Friday Deal Finder`;
+  } else {
+    document.body.classList.remove('detail-mode');
+    detail.innerHTML = '';
+    const shown = applyFilters(deals, state());
+    app.innerHTML = dealGrid(shown);
+    count.textContent = countLine(shown, deals.length);
+    document.title = 'Black Friday Deal Finder — 22 verified deals, checked 27 Nov 2026';
+  }
+  window.__shotReady = true;
+}
+
+for (const el of [q, category, store, mindisc, sort]) {
+  el.addEventListener('input', () => {
+    if (location.hash.startsWith('#/deal/')) location.hash = '#/';
+    else render();
+  });
+}
+window.addEventListener('hashchange', render);
+render();

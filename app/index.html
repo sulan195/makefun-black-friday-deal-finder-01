@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black Friday Deal Finder — 22 verified deals, checked 27 Nov 2026</title>
+<meta name="description" content="22 real Black Friday deals verified on 27 Nov 2026 at Amazon, Best Buy, Walmart, Target and Samsung.com. Each deal carries an honest verdict — NEW LOW, STRONG, SOLID or ROUTINE — with the evidence.">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <p class="kicker">BLACK FRIDAY &middot; 27 NOV 2026 &middot; VERIFIED TODAY</p>
+    <h1>Black Friday Deal Finder</h1>
+    <p class="lede">22 real deals, checked today — each with its store, both prices, and an honest verdict on whether the cut is really a deal.</p>
+  </div>
+</header>
+<main id="app">
+  <section class="stats" id="stats" aria-label="Sale summary"></section>
+  <section class="toolbar" aria-label="Search and filters">
+    <label class="field field-search">Search
+      <input type="search" id="q" placeholder="Try &ldquo;airpods&rdquo; or &ldquo;tv&rdquo;" autocomplete="off">
+    </label>
+    <label class="field">Category
+      <select id="category"></select>
+    </label>
+    <label class="field">Store
+      <select id="store"></select>
+    </label>
+    <label class="field">Discount at least
+      <select id="mindisc">
+        <option value="0" selected>Any discount</option>
+        <option value="20">20% off or more</option>
+        <option value="30">30% off or more</option>
+        <option value="40">40% off or more</option>
+        <option value="50">50% off or more</option>
+      </select>
+    </label>
+    <label class="field">Sort by
+      <select id="sort">
+        <option value="saving" selected>Biggest saving ($)</option>
+        <option value="percent">Biggest discount (%)</option>
+        <option value="price">Lowest price</option>
+        <option value="verdict">Best verdict first</option>
+      </select>
+    </label>
+  </section>
+  <p class="count" id="count" aria-live="polite"></p>
+  <section id="deals" aria-label="Deals"></section>
+  <section id="detail" aria-label="Deal detail"></section>
+</main>
+<footer class="method">
+  <h2>How these deals were checked</h2>
+  <p>Every price on this page was read on <strong>27 November 2026</strong> from the retailer release or deals roundup named on each deal — each source names the store it quotes. The sale price is the store's Black Friday price; the usual price is the price the same source gives as the regular or list price. A link opens the store's own search page for that product, so you can check the price yourself before buying. Prices can change or sell out — verify at the store.</p>
+  <p>Verdicts: <strong>NEW LOW</strong> — a cut of half or more, or a documented lowest price. <strong>STRONG</strong> — a 30&ndash;49% cut with real money saved. <strong>SOLID</strong> — a genuine 20&ndash;29% cut. <strong>ROUTINE</strong> — a small cut, or a new product barely discounted; buy it for what it is, not for the discount.</p>
+  <p>Sources: Best Buy Black Friday release (17 Nov 2026); Nintendo announcement via Slickdeals (21 Nov 2026); The Gadgeteer OLED TV deals (20 Nov 2026); DigitalCitizen TV deals (21 Nov 2026); CNN Underscored Amazon deals (25 Nov 2026); TradingView Black Friday tech deals (27 Nov 2026); TechResearchOnline Black Friday sales (25 Nov 2026); Target Black Friday deals (checked 25 Nov 2026); ComicBook Walmart deals (12 Nov 2026); Amazon Black Friday roundup (19 Nov 2026).</p>
+  <p class="fine">An original site built for make.fun&rsquo;s Black Friday deal finder bounty. No tracking, no cookies, no network requests — the deals are data in this site&rsquo;s own files.</p>
+</footer>
+<noscript><p class="noscript">This deal finder needs JavaScript to search and filter its 22 deals.</p></noscript>
+</body>
+</html>
