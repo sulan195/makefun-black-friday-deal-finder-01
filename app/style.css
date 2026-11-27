@@ -1,7 +1,7 @@
 /* Black Friday Deal Finder — original "midnight sale" design.
    Near-black masthead, gold accent, bright cards with dark type: built so
-   prices and discount badges stay readable when the page is shrunk to a
-   contact sheet. System font stack only — no font is fetched. */
+   prices and discount badges stay readable at a small size. System font
+   stack only — no font is fetched. */
 
 * { box-sizing: border-box; }
 

@@ -58,7 +58,11 @@ function render() {
   const match = location.hash.match(/^#\/deal\/([^/?#]+)/);
   if (match) {
     document.body.classList.add('detail-mode');
-    const id = decodeURIComponent(match[1]);
+    // A malformed percent-encoding (e.g. #/deal/%) would make
+    // decodeURIComponent throw and leave the page unrendered, so treat
+    // an undecodable id as "no such deal" instead.
+    let id;
+    try { id = decodeURIComponent(match[1]); } catch { id = match[1]; }
     const found = deals.find((d) => d.id === id);
     app.innerHTML = '';
     count.textContent = '';

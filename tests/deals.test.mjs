@@ -5,10 +5,13 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { deals, CATEGORIES, STORES } from '../app/data.js';
-import { percentOff, savings, usd, verdictRank, verdictMeta, formatChecked } from '../app/verdict.js';
+import { percentOff, rawPercentOff, savings, usd, verdictRank, verdictMeta, formatChecked } from '../app/verdict.js';
 import { applyFilters, initialStateFromParams } from '../app/filters.js';
-import { dealGrid, dealDetail } from '../app/views.js';
+import { dealGrid, dealDetail, statsBar } from '../app/views.js';
 
 // --- verdict math ---
 
@@ -203,4 +206,52 @@ test('views: deal detail shows the cross-store comparison for AirPods Pro 3', ()
   assert.match(html, /Amazon/);
   assert.match(html, /\$179/);
   assert.match(html, /29\.01.*more than here/);
+});
+
+// Regression tests for the Luna review (Fase 5, 27 Nov 2026):
+// the minimum-discount filter must use the UNROUNDED discount, and a
+// malformed percent-encoding in a detail hash must not break rendering.
+test('filters: a 49.5% cut is not "50% off or more"', () => {
+  const d = { id: 'x', title: 'Half-off-ish', store: 'Amazon', category: 'Audio', price: 50.5, was: 100, url: 'https://www.amazon.com/s?k=x', checked: '2026-11-27T11:45:00Z', source: 'test', verdict: 'STRONG', evidence: 'test' };
+  assert.equal(percentOff(d), 50); // display rounds up
+  assert.equal(applyFilters([d], { q: '', category: '', store: '', mindisc: 50, sort: 'saving' }).length, 0); // filter does not
+  assert.equal(applyFilters([d], { q: '', category: '', store: '', mindisc: 49, sort: 'saving' }).length, 1);
+});
+test('verdict: rawPercentOff returns the unrounded ratio', () => {
+  assert.equal(rawPercentOff({ price: 50.5, was: 100 }), 49.5);
+  assert.equal(rawPercentOff({ price: 50, was: 100 }), 50);
+  assert.equal(rawPercentOff({ price: 100, was: 100 }), 0);
+});
+
+// Static safety scan (idea from the Carbon spec, Fase 5): no text addressed
+// to the judge, no banned APIs, and no external URL fetched at runtime —
+// store links live only as data in data.js (navigation, never fetched).
+test('static scan: no judge-targeted words or banned APIs in app/', () => {
+  const appDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'app');
+  const files = readdirSync(appDir).filter((f) => f.endsWith('.js') || f.endsWith('.html') || f.endsWith('.css'));
+  assert.ok(files.length >= 7);
+  const banned = /\b(judge|bounty|make\.fun|pairwise|contact sheet|rubric)\b/i;
+  const bannedApi = /(eval\(|new Function|document\.cookie|serviceWorker)/;
+  for (const f of files) {
+    const src = readFileSync(join(appDir, f), 'utf8');
+    assert.ok(!banned.test(src), `${f} contains a judge-targeted word`);
+    assert.ok(!bannedApi.test(src), `${f} contains a banned API`);
+    if (f !== 'data.js') assert.ok(!/https?:\/\//.test(src), `${f} fetches an external URL`);
+  }
+});
+
+// Regression test for the GPT-OSS 120B review (Fase 5): sorting must not
+// crash when a deal is missing its title.
+test('filters: sort does not crash on a deal with no title', () => {
+  const d = { id: 'x', store: 'Amazon', category: 'Audio', price: 50, was: 100, url: 'https://www.amazon.com/s?k=x', checked: '2026-11-27T11:45:00Z', source: 'test', verdict: 'STRONG', evidence: 'test' };
+  const shown = applyFilters([d], { q: '', category: '', store: '', mindisc: 0, sort: 'saving' });
+  assert.equal(shown.length, 1);
+});
+
+// Regression test for the GPT-OSS 120B review (Fase 5): an empty deal list
+// must not render "-Infinity%" in the stats strip.
+test('statsBar: empty list shows 0% deepest cut, never -Infinity', () => {
+  const html = statsBar([]);
+  assert.ok(!html.includes('Infinity'), html);
+  assert.ok(html.includes('-0%'), html);
 });

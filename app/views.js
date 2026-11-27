@@ -37,7 +37,7 @@ export function dealGrid(shown) {
 
 export function statsBar(all) {
   const totalSave = all.reduce((sum, d) => sum + savings(d), 0);
-  const best = Math.max(...all.map((d) => percentOff(d)));
+  const best = all.length ? Math.max(...all.map((d) => percentOff(d))) : 0;
   const stores = new Set(all.map((d) => d.store)).size;
   const newLows = all.filter((d) => d.verdict === 'NEW LOW').length;
   return `<div class="stat"><strong>${all.length}</strong><span>verified deals</span></div>

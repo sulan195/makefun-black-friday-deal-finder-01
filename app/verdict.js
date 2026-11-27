@@ -7,10 +7,16 @@
 // the call the shopper sees is the one a human (agent) made with evidence.
 
 export function percentOff(deal) {
+  return Math.round(rawPercentOff(deal));
+}
+
+// Unrounded discount percentage: filters must compare against the real
+// ratio, not the rounded display number (a 49.5% cut is not "50% off").
+export function rawPercentOff(deal) {
   if (!deal || typeof deal.was !== 'number' || deal.was <= 0) return 0;
   if (typeof deal.price !== 'number' || deal.price < 0) return 0;
   if (deal.price >= deal.was) return 0;
-  return Math.round((1 - deal.price / deal.was) * 100);
+  return (1 - deal.price / deal.was) * 100;
 }
 
 export function savings(deal) {

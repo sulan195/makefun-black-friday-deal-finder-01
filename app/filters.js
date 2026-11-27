@@ -9,16 +9,16 @@
 // Ties always break the same way (saving, then percent, then title), so the
 // order is deterministic run to run.
 
-import { percentOff, savings, verdictRank } from './verdict.js';
+import { percentOff, rawPercentOff, savings, verdictRank } from './verdict.js';
 
 const bySaving = (a, b) =>
-  savings(b) - savings(a) || percentOff(b) - percentOff(a) || a.title.localeCompare(b.title);
+  savings(b) - savings(a) || percentOff(b) - percentOff(a) || (a.title ?? '').localeCompare(b.title ?? '');
 const byPercent = (a, b) =>
-  percentOff(b) - percentOff(a) || savings(b) - savings(a) || a.title.localeCompare(b.title);
+  percentOff(b) - percentOff(a) || savings(b) - savings(a) || (a.title ?? '').localeCompare(b.title ?? '');
 const byPrice = (a, b) =>
-  a.price - b.price || percentOff(b) - percentOff(a) || a.title.localeCompare(b.title);
+  a.price - b.price || percentOff(b) - percentOff(a) || (a.title ?? '').localeCompare(b.title ?? '');
 const byVerdict = (a, b) =>
-  verdictRank(a.verdict) - verdictRank(b.verdict) || savings(b) - savings(a) || a.title.localeCompare(b.title);
+  verdictRank(a.verdict) - verdictRank(b.verdict) || savings(b) - savings(a) || (a.title ?? '').localeCompare(b.title ?? '');
 
 const SORTS = { saving: bySaving, percent: byPercent, price: byPrice, verdict: byVerdict };
 
@@ -47,7 +47,7 @@ export function applyFilters(all, state) {
   const shown = all.filter((d) => {
     if (state.category && d.category !== state.category) return false;
     if (state.store && d.store !== state.store) return false;
-    if (percentOff(d) < (state.mindisc ?? 0)) return false;
+    if (rawPercentOff(d) < (state.mindisc ?? 0)) return false;
     if (needle && !`${d.title} ${d.store} ${d.category}`.toLowerCase().includes(needle)) return false;
     return true;
   });
