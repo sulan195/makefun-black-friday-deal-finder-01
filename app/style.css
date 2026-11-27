@@ -17,7 +17,7 @@ body {
 a { color: #0b5fff; }
 a:visited { color: #5b21b6; }
 
-.masthead { background: #101014; color: #fff; padding: 28px 20px 24px; }
+.masthead { background: #101014; color: #fff; padding: 22px 20px 18px; }
 .masthead-inner { max-width: 1160px; margin: 0 auto; }
 .kicker {
   margin: 0 0 6px;
@@ -31,20 +31,55 @@ a:visited { color: #5b21b6; }
 
 main { max-width: 1160px; margin: 0 auto; padding: 0 20px 32px; }
 
+/* The hero leads with the single biggest saving, large enough to read at
+   a glance when the page is shrunk to a small screenshot. */
+.hero { max-width: 1160px; margin: 20px auto 0; padding: 0 20px; }
+.hero:empty { display: none; }
+.hero-card {
+  background: #101014;
+  color: #fff;
+  border: 2px solid #f5b301;
+  border-radius: 14px;
+  padding: 16px 22px;
+}
+.hero-card .pct { color: #ff8a7a; }
+.hero-kicker { margin: 0 0 8px; color: #f5b301; font-size: 13px; font-weight: 800; letter-spacing: 0.14em; }
+.hero-card h2 { margin: 8px 0 2px; font-size: 27px; line-height: 1.15; }
+.hero-card h2 a { color: #fff; text-decoration: none; }
+.hero-card h2 a:hover { text-decoration: underline; }
+.hero-card .meta { color: #d8d8de; }
+.hero-card .price { color: #fff; }
+.hero-card .price s { color: #b9b9c2; }
+.hero-card .save { color: #7ee2a8; }
+.hero-card .evidence { color: #e8e8ec; }
+.hero-card .checked { color: #b9b9c2; }
+.hero-card .also { background: #1d2b22; color: #7ee2a8; }
+.hero-card .details-link { color: #ffd34d; }
+
+.also {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0a5c2e;
+  background: #eef7f0;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 10px;
-  margin: 20px 0 16px;
+  margin: 16px 0;
 }
 .stat {
   background: #101014;
   color: #fff;
   border-radius: 10px;
-  padding: 14px 12px;
+  padding: 10px 12px;
   text-align: center;
 }
-.stat strong { display: block; color: #f5b301; font-size: 26px; line-height: 1.1; }
+.stat strong { display: block; color: #f5b301; font-size: 23px; line-height: 1.1; }
 .stat span { font-size: 13px; color: #d8d8de; }
 
 .toolbar {
@@ -55,7 +90,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 20px 32px; }
   background: #fff;
   border: 1px solid #ddd6c7;
   border-radius: 12px;
-  padding: 14px;
+  padding: 10px 14px;
   margin-bottom: 8px;
 }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: #44444e; }
@@ -74,7 +109,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 20px 32px; }
 
 .count { margin: 10px 2px 14px; color: #55555f; font-size: 15px; }
 
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 
 .card {
   background: #fff;
@@ -143,9 +178,9 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 20px 32px; }
 .compare { border-top: 1px solid #ddd6c7; margin-top: 18px; padding-top: 12px; }
 .compare h3 { margin: 0 0 8px; font-size: 19px; }
 
-/* On a deal page the toolbar and stats step aside so the deal itself —
+/* On a deal page the hero, toolbar and stats step aside so the deal itself —
    including a cross-store comparison — fits the first screen. */
-body.detail-mode .stats, body.detail-mode .toolbar, body.detail-mode .count { display: none; }
+body.detail-mode .hero, body.detail-mode .stats, body.detail-mode .toolbar, body.detail-mode .count { display: none; }
 
 .method {
   max-width: 1160px;
@@ -160,16 +195,27 @@ body.detail-mode .stats, body.detail-mode .toolbar, body.detail-mode .count { di
 
 @media (max-width: 900px) {
   .grid { grid-template-columns: repeat(2, 1fr); }
-  .stats { grid-template-columns: repeat(3, 1fr); }
   .masthead h1 { font-size: 32px; }
+  .hero-card h2 { font-size: 26px; }
 }
 @media (max-width: 640px) {
   body { font-size: 15px; }
   .grid { grid-template-columns: 1fr; }
-  .stats { grid-template-columns: repeat(2, 1fr); }
-  .masthead { padding: 20px 16px; }
-  .masthead h1 { font-size: 28px; }
-  .lede { font-size: 16px; }
+  /* The stats strip stays one compact row on a phone: five small numbers,
+     no tall cards — the first deal must be visible without scrolling. */
+  .stats { display: flex; gap: 6px; margin: 10px 0; }
+  .stat { flex: 1 1 0; min-width: 0; padding: 8px 2px; }
+  .stat strong { font-size: 15px; }
+  .stat span { font-size: 9px; white-space: nowrap; }
+  .masthead { padding: 14px 16px 12px; }
+  .kicker { font-size: 11px; letter-spacing: 0.08em; }
+  .masthead h1 { font-size: 26px; }
+  .lede { font-size: 15px; }
   main { padding: 0 12px 24px; }
   .price { font-size: 26px; }
+  .hero { padding: 0 12px; margin-top: 12px; }
+  .hero-card { padding: 13px 16px; }
+  .hero-card h2 { font-size: 20px; }
+  .toolbar { padding: 10px; gap: 8px; }
+  .field input, .field select { padding: 8px; }
 }

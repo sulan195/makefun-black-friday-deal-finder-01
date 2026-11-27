@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { deals, CATEGORIES, STORES } from '../app/data.js';
 import { percentOff, rawPercentOff, savings, usd, verdictRank, verdictMeta, formatChecked } from '../app/verdict.js';
 import { applyFilters, initialStateFromParams } from '../app/filters.js';
-import { dealGrid, dealDetail, statsBar } from '../app/views.js';
+import { dealGrid, dealDetail, statsBar, dealCard, heroDeal, safeUrl, notFound } from '../app/views.js';
 
 // --- verdict math ---
 
@@ -64,14 +64,15 @@ test('verdictMeta: unknown verdicts degrade gracefully', () => {
 
 test('formatChecked renders the UTC check time', () => {
   assert.equal(formatChecked('2026-11-27T11:45:00Z'), '27 Nov 2026, 11:45 UTC');
+  assert.equal(formatChecked('2026-11-27T18:30:00Z'), '27 Nov 2026, 18:30 UTC');
   assert.equal(formatChecked('not-a-date'), 'not-a-date');
 });
 
 // --- data validation: every deal must be real, complete and consistent ---
 
-test('data: 22 deals, unique ids', () => {
-  assert.equal(deals.length, 22);
-  assert.equal(new Set(deals.map((d) => d.id)).size, 22);
+test('data: 40 deals, unique ids', () => {
+  assert.equal(deals.length, 40);
+  assert.equal(new Set(deals.map((d) => d.id)).size, 40);
 });
 
 test('data: every deal has all required fields filled', () => {
@@ -88,6 +89,37 @@ test('data: every deal has all required fields filled', () => {
   }
 });
 
+test('data: every deal was checked in this revision session (28 Nov 2026 WIB)', () => {
+  for (const d of deals) {
+    assert.equal(d.checked, '2026-11-27T18:30:00Z', `${d.id}: checked must be the V2 session timestamp`);
+    assert.ok(d.source.toLowerCase().includes(d.store.toLowerCase()), `${d.id}: source must name its store`);
+  }
+});
+
+test('data: verdicts follow the thresholds (NEW LOW >=50% or documented lowest)', () => {
+  for (const d of deals) {
+    const pct = (1 - d.price / d.was) * 100;
+    if (d.verdict === 'NEW LOW') assert.ok(pct >= 50 || /lowest|all-time/i.test(d.evidence), `${d.id}: NEW LOW needs >=50% or a documented lowest`);
+    if (d.verdict === 'STRONG') assert.ok(pct >= 30 && pct < 50, `${d.id}: STRONG needs 30-49%`);
+    if (d.verdict === 'SOLID') assert.ok(pct >= 20 && pct < 30, `${d.id}: SOLID needs 20-29%`);
+    if (d.verdict === 'ROUTINE') assert.ok(pct < 20, `${d.id}: ROUTINE needs <20%`);
+  }
+  const counts = {};
+  for (const d of deals) counts[d.verdict] = (counts[d.verdict] ?? 0) + 1;
+  assert.deepEqual(counts, { 'NEW LOW': 18, STRONG: 13, SOLID: 7, ROUTINE: 2 });
+});
+
+test('data: alsoAt entries are real second-store prices, never the deal store', () => {
+  for (const d of deals) {
+    for (const o of d.alsoAt ?? []) {
+      assert.ok(STORES.includes(o.store), `${d.id}: alsoAt store ${o.store} unknown`);
+      assert.notEqual(o.store, d.store, `${d.id}: alsoAt must be another store`);
+      assert.ok(typeof o.price === 'number' && o.price > 0, `${d.id}: alsoAt price must be positive`);
+    }
+  }
+  assert.equal(deals.filter((d) => d.alsoAt?.length).length, 5);
+});
+
 test('data: store links are the store search page for the product', () => {
   const patterns = {
     Amazon: /^https:\/\/www\.amazon\.com\/s\?k=/,
@@ -95,6 +127,8 @@ test('data: store links are the store search page for the product', () => {
     Walmart: /^https:\/\/www\.walmart\.com\/search\?q=/,
     Target: /^https:\/\/www\.target\.com\/s\?searchTerm=/,
     Samsung: /^https:\/\/www\.samsung\.com\/us\/search\/searchMain\/\?searchTerm=/,
+    Dell: /^https:\/\/www\.dell\.com\/en-us\/search\//,
+    Newegg: /^https:\/\/www\.newegg\.com\/p\/pl\?d=/,
   };
   for (const d of deals) {
     assert.match(d.url, patterns[d.store], `${d.id}: link is not a ${d.store} search URL`);
@@ -113,25 +147,53 @@ test('data: the same product at two stores is really two listings', () => {
   const airpods = deals.filter((d) => d.title === 'Apple AirPods Pro 3');
   assert.equal(airpods.length, 2);
   assert.deepEqual(airpods.map((d) => d.store).sort(), ['Amazon', 'Target']);
-  assert.ok(airpods.find((d) => d.store === 'Target').price < airpods.find((d) => d.store === 'Amazon').price);
+  assert.ok(airpods.find((d) => d.store === 'Amazon').price < airpods.find((d) => d.store === 'Target').price);
+  assert.equal(Math.round((airpods.find((d) => d.store === 'Target').price - airpods.find((d) => d.store === 'Amazon').price) * 100) / 100, 0.99);
+});
+
+test('data: MacBook Air M5 is listed at Amazon and Best Buy, Amazon cheaper', () => {
+  const macs = deals.filter((d) => d.title === 'Apple 13-inch MacBook Air with M5 chip');
+  assert.equal(macs.length, 2);
+  assert.equal(macs.find((d) => d.store === 'Best Buy').price - macs.find((d) => d.store === 'Amazon').price, 50);
 });
 
 // --- filters and sort ---
 
-test('filters: search "airpods" finds the three AirPods listings', () => {
+test('filters: search "airpods" finds the four AirPods listings', () => {
   const shown = applyFilters(deals, { q: 'airpods', category: '', store: '', mindisc: 0, sort: 'saving' });
-  assert.equal(shown.length, 3);
+  assert.equal(shown.length, 4);
 });
 
 test('filters: a search with no match shows nothing (empty state)', () => {
   const shown = applyFilters(deals, { q: 'spaceship', category: '', store: '', mindisc: 0, sort: 'saving' });
   assert.equal(shown.length, 0);
-  assert.match(dealGrid(shown), /No deal matches/);
+  assert.match(dealGrid(shown, 40), /No deal matches/);
+  assert.match(dealGrid([], 7), /all 7 deals are still here/);
+  assert.match(notFound('bogus-id', 7), /all 7 deals are still there/);
 });
 
-test('filters: 50%-or-more keeps exactly nine deals', () => {
+test('views: safeUrl only lets https: links through', () => {
+  assert.equal(safeUrl('https://www.amazon.com/s?k=test'), 'https://www.amazon.com/s?k=test');
+  assert.equal(safeUrl('javascript:alert(1)'), '#');
+  assert.equal(safeUrl('http://example.com'), '#');
+  assert.equal(safeUrl('/relative/path'), '#');
+  assert.equal(safeUrl(null), '#');
+});
+
+test('views: a non-https store URL renders as a dead link, never a script', () => {
+  const bad = { ...deals[0], url: 'javascript:alert(1)' };
+  const html = dealCard(bad);
+  assert.doesNotMatch(html, /javascript:/);
+  assert.match(html, /href="#"/);
+});
+
+test('data: every store URL is an https: link', () => {
+  for (const d of deals) assert.match(d.url, /^https:\/\//, d.id);
+});
+
+test('filters: 50%-or-more keeps exactly sixteen deals', () => {
   const shown = applyFilters(deals, { q: '', category: '', store: '', mindisc: 50, sort: 'saving' });
-  assert.equal(shown.length, 9);
+  assert.equal(shown.length, 16);
   assert.ok(shown.every((d) => percentOff(d) >= 50));
 });
 
@@ -143,7 +205,7 @@ test('filters: discount boundary at exactly 50% is kept', () => {
 
 test('filters: category plus store combine', () => {
   const shown = applyFilters(deals, { q: '', category: 'TVs', store: 'Best Buy', mindisc: 0, sort: 'saving' });
-  assert.deepEqual(shown.map((d) => d.id).sort(), ['lg-55-b6e', 'tcl-65-s4cf']);
+  assert.deepEqual(shown.map((d) => d.id).sort(), ['insignia-55-qf', 'lg-55-b6e', 'tcl-65-s4cf']);
 });
 
 test('sort: biggest saving first is the LG 65 B6 ($1,000 saved)', () => {
@@ -157,9 +219,9 @@ test('sort: biggest percent first is Beats Studio Pro at 67%', () => {
   assert.equal(shown[0].id, 'beats-studio-pro');
 });
 
-test('sort: lowest price first is the $29 Fire TV Stick', () => {
+test('sort: lowest price first is the $18 AirTag 2', () => {
   const shown = applyFilters(deals, { q: '', category: '', store: '', mindisc: 0, sort: 'price' });
-  assert.equal(shown[0].id, 'fire-tv-stick-4k-plus');
+  assert.equal(shown[0].id, 'airtag-2');
 });
 
 test('sort: verdict order puts NEW LOW before ROUTINE', () => {
@@ -185,6 +247,11 @@ test('params: unknown sort and non-numeric discount are ignored', () => {
   assert.deepEqual(initialStateFromParams(new URLSearchParams('sort=bogus&mindisc=abc')), {});
 });
 
+test('params: mindisc must be one of the select options (25 is ignored)', () => {
+  assert.deepEqual(initialStateFromParams(new URLSearchParams('mindisc=25')), {});
+  assert.deepEqual(initialStateFromParams(new URLSearchParams('mindisc=50')), { mindisc: 50 });
+});
+
 // --- rendering safety ---
 
 test('views: deal titles are escaped — no raw markup can break out', () => {
@@ -204,8 +271,34 @@ test('views: deal detail shows the cross-store comparison for AirPods Pro 3', ()
   const html = dealDetail(target, deals.filter((d) => d.title === target.title));
   assert.match(html, /Same product, another store/);
   assert.match(html, /Amazon/);
-  assert.match(html, /\$179/);
-  assert.match(html, /29\.01.*more than here/);
+  assert.match(html, /\$149/);
+  assert.match(html, /0\.99.*cheaper than here/);
+});
+
+test('views: list cards show the second-store price where one exists', () => {
+  const target = deals.find((d) => d.id === 'airpods-pro-3-target');
+  assert.match(dealCard(target), /Also at Amazon \$149 — \$0\.99 less/);
+  const watch = deals.find((d) => d.id === 'watch-se-3');
+  assert.match(dealCard(watch), /Also at Best Buy \$179 — same price/);
+  const plain = deals.find((d) => d.id === 'beats-studio-pro');
+  assert.doesNotMatch(dealCard(plain), /Also at/);
+});
+
+test('views: hero is the biggest saving — LG 65 B6 at $1,000 saved', () => {
+  const html = heroDeal(deals);
+  assert.match(html, /LG 65-inch B6 OLED AI 4K TV/);
+  assert.match(html, /Save \$1,000/);
+  assert.match(html, /BIGGEST SAVING TODAY/);
+  assert.match(html, /Checked 27 Nov 2026, 18:30 UTC/);
+  assert.equal(heroDeal([]), '');
+});
+
+test('views: stats strip totals the 40 deals', () => {
+  const html = statsBar(deals);
+  assert.match(html, /\$7,513\.97/);
+  assert.match(html, /<strong>40<\/strong>/);
+  assert.match(html, /<strong>18<\/strong>/);
+  assert.match(html, /<strong>7 stores<\/strong>/);
 });
 
 // Regression tests for the Luna review (Fase 5, 27 Nov 2026):

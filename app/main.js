@@ -11,10 +11,11 @@
 
 import { deals, CATEGORIES, STORES } from './data.js';
 import { applyFilters, initialStateFromParams } from './filters.js';
-import { dealGrid, statsBar, countLine, dealDetail, notFound } from './views.js';
+import { dealGrid, statsBar, countLine, dealDetail, notFound, heroDeal } from './views.js';
 
 const app = document.getElementById('deals');
 const detail = document.getElementById('detail');
+const hero = document.getElementById('hero');
 const stats = document.getElementById('stats');
 const count = document.getElementById('count');
 const q = document.getElementById('q');
@@ -65,18 +66,24 @@ function render() {
     try { id = decodeURIComponent(match[1]); } catch { id = match[1]; }
     const found = deals.find((d) => d.id === id);
     app.innerHTML = '';
+    hero.innerHTML = '';
     count.textContent = '';
     detail.innerHTML = found
       ? dealDetail(found, deals.filter((d) => d.title === found.title))
-      : notFound(id);
+      : notFound(id, deals.length);
     document.title = `${found ? found.title : 'No such deal'} | Black Friday Deal Finder`;
   } else {
     document.body.classList.remove('detail-mode');
     detail.innerHTML = '';
-    const shown = applyFilters(deals, state());
-    app.innerHTML = dealGrid(shown);
+    // The hero leads only the unfiltered list: once the shopper searches
+    // or filters, the grid itself is the answer.
+    const s = state();
+    const isDefault = !s.q && !s.category && !s.store && s.mindisc === 0 && s.sort === 'saving';
+    hero.innerHTML = isDefault ? heroDeal(deals) : '';
+    const shown = applyFilters(deals, s);
+    app.innerHTML = dealGrid(shown, deals.length);
     count.textContent = countLine(shown, deals.length);
-    document.title = 'Black Friday Deal Finder — 22 verified deals, checked 27 Nov 2026';
+    document.title = `Black Friday Deal Finder — ${deals.length} verified deals, checked 27 Nov 2026`;
   }
   window.__shotReady = true;
 }

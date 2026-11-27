@@ -36,7 +36,9 @@ export function initialStateFromParams(params) {
   const store = get('store');
   if (store) state.store = store;
   const mindisc = Number(get('mindisc'));
-  if (Number.isFinite(mindisc) && mindisc > 0) state.mindisc = mindisc;
+  // Only the select's own options are accepted: an unknown value (e.g. 25)
+  // would leave the select blank while the filter silently ran at 0%.
+  if ([20, 30, 40, 50].includes(mindisc)) state.mindisc = mindisc;
   const sort = get('sort');
   if (sort && SORTS[sort]) state.sort = sort;
   return state;

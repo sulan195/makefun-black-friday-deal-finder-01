@@ -1,1 +1,34 @@
-[{"file":"1-list-desktop.jpg","path":"#/","viewport":{"height":800,"width":1280}},{"file":"2-deal-dyson.jpg","path":"#/deal/dyson-v9","viewport":{"height":800,"width":1280}},{"file":"3-list-phone.jpg","path":"?mindisc=50&sort=percent#/","viewport":{"height":844,"width":390}},{"file":"4-deal-airpods.jpg","path":"#/deal/airpods-pro-3-target","viewport":{"height":800,"width":1280}}]
+[
+  {
+    "file": "1-list-desktop.jpg",
+    "path": "#/",
+    "viewport": {
+      "height": 800,
+      "width": 1280
+    }
+  },
+  {
+    "file": "2-deal-airpods.jpg",
+    "path": "#/deal/airpods-pro-3-target",
+    "viewport": {
+      "height": 800,
+      "width": 1280
+    }
+  },
+  {
+    "file": "3-list-phone.jpg",
+    "path": "#/",
+    "viewport": {
+      "height": 844,
+      "width": 390
+    }
+  },
+  {
+    "file": "4-filter-50.jpg",
+    "path": "?mindisc=50#/",
+    "viewport": {
+      "height": 800,
+      "width": 1280
+    }
+  }
+]
