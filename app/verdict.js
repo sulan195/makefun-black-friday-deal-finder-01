@@ -4,7 +4,7 @@
 // A deal is { price, was } in US dollars plus a `verdict` string of
 // NEW LOW | STRONG | SOLID | ROUTINE, decided when the deal was checked and
 // stored with it in data.js — never recomputed from the discount alone, so
-// the call the shopper sees is the one a human (agent) made with evidence.
+// the call the shopper sees is the one a human made with evidence.
 
 export function percentOff(deal) {
   return Math.round(rawPercentOff(deal));

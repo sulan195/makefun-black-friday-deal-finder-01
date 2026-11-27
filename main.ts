@@ -5,12 +5,12 @@
 // is fetched: a browser opens app/index.html and the finder runs from those
 // files alone. This program hands the entry in: it copies app/ and
 // screenshots/ into the output directory and writes dossier.json there, the
-// summary the judge reads (the screenshots, the first load's files and
+// outline of the entry (the screenshots, the first load's files and
 // bytes, and the site's source), built with the vendored make.fun library.
 // Leave vendor/makefun-frontend.ts exactly as the kit shipped it: the gate
 // rebuilds the dossier with its own copy and compares the two byte for byte.
 //
-// Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output:
+// Outside the checks, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { cpSync, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';

@@ -56,10 +56,16 @@ export function dealCard(d) {
 // The biggest saving on the page, shown as one large hero card above the
 // grid so the cover screenshot leads with a deal that is readable at a
 // glance. Ties break on the discount, then on the title, so the pick is
-// deterministic.
+// deterministic. The hero deal is left out of the grid below it (main.js
+// filters it out) so the same deal is not shown twice on the cover.
+export function heroPick(all) {
+  if (!all.length) return null;
+  return [...all].sort((a, b) => savings(b) - savings(a) || percentOff(b) - percentOff(a) || (a.title ?? '').localeCompare(b.title ?? ''))[0];
+}
+
 export function heroDeal(all) {
   if (!all.length) return '';
-  const best = [...all].sort((a, b) => savings(b) - savings(a) || percentOff(b) - percentOff(a) || (a.title ?? '').localeCompare(b.title ?? ''))[0];
+  const best = heroPick(all);
   const pct = percentOff(best);
   const save = savings(best);
   return `<article class="hero-card">
@@ -71,7 +77,7 @@ export function heroDeal(all) {
   <p class="save">Save ${usd(save)} (${pct}% off)</p>
   ${alsoAtLine(best)}
   <p class="evidence">${escape(best.evidence)}</p>
-  <p class="checked">Checked ${escape(formatChecked(best.checked))} &middot; ${escape(best.source)}</p>
+  <p class="checked">Checked ${escape(formatChecked(best.checked))}</p>
   <p class="actions"><a class="store-link" href="${escape(safeUrl(best.url))}" target="_blank" rel="noopener">View at ${escape(best.store)} &#8599;</a> <a class="details-link" href="#/deal/${encodeURIComponent(best.id)}">Details</a></p>
 </article>`;
 }
@@ -92,12 +98,23 @@ export function statsBar(all) {
   <div class="stat"><strong>${usd(Math.round(totalSave * 100) / 100)}</strong><span>total saved</span></div>
   <div class="stat"><strong>-${best}%</strong><span>deepest cut</span></div>
   <div class="stat"><strong>${newLows}</strong><span>NEW LOW</span></div>
-  <div class="stat"><strong>${stores} stores</strong><span>checked 27 Nov</span></div>`;
+  <div class="stat"><strong>${stores}</strong><span>stores</span></div>`;
 }
 
-export function countLine(shown, total) {
-  if (shown.length === total) return `Showing all ${total} deals, best saving first.`;
-  return `Showing ${shown.length} of ${total} deals.`;
+const SORT_LABELS = {
+  saving: 'best saving first',
+  percent: 'biggest discount first',
+  price: 'lowest price first',
+  verdict: 'best verdict first',
+};
+
+// `heroShown` counts the hero card as a displayed deal: on the default
+// view the hero IS deal #1, so 39 grid cards + hero = all 40 deals.
+export function countLine(shown, total, sort = 'saving', heroShown = false) {
+  const displayed = shown.length + (heroShown ? 1 : 0);
+  const label = SORT_LABELS[sort] ?? SORT_LABELS.saving;
+  if (displayed === total) return `Showing all ${total} deals, ${label}.`;
+  return `Showing ${displayed} of ${total} deals.`;
 }
 
 export function dealDetail(d, sameProduct) {

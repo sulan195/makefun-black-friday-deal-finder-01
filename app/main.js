@@ -11,7 +11,7 @@
 
 import { deals, CATEGORIES, STORES } from './data.js';
 import { applyFilters, initialStateFromParams } from './filters.js';
-import { dealGrid, statsBar, countLine, dealDetail, notFound, heroDeal } from './views.js';
+import { dealGrid, statsBar, countLine, dealDetail, notFound, heroDeal, heroPick } from './views.js';
 
 const app = document.getElementById('deals');
 const detail = document.getElementById('detail');
@@ -76,23 +76,30 @@ function render() {
     document.body.classList.remove('detail-mode');
     detail.innerHTML = '';
     // The hero leads only the unfiltered list: once the shopper searches
-    // or filters, the grid itself is the answer.
+    // or filters, the grid itself is the answer. The hero deal is left out
+    // of the grid so the cover does not show the same deal twice.
     const s = state();
     const isDefault = !s.q && !s.category && !s.store && s.mindisc === 0 && s.sort === 'saving';
-    hero.innerHTML = isDefault ? heroDeal(deals) : '';
-    const shown = applyFilters(deals, s);
+    const heroDealPick = isDefault ? heroPick(deals) : null;
+    hero.innerHTML = heroDealPick ? heroDeal(deals) : '';
+    const shown = applyFilters(deals, s).filter((d) => !heroDealPick || d.id !== heroDealPick.id);
     app.innerHTML = dealGrid(shown, deals.length);
-    count.textContent = countLine(shown, deals.length);
+    count.textContent = countLine(shown, deals.length, s.sort, Boolean(heroDealPick));
     document.title = `Black Friday Deal Finder — ${deals.length} verified deals, checked 27 Nov 2026`;
   }
   window.__shotReady = true;
 }
 
-for (const el of [q, category, store, mindisc, sort]) {
-  el.addEventListener('input', () => {
-    if (location.hash.startsWith('#/deal/')) location.hash = '#/';
-    else render();
-  });
+function onToolbar() {
+  if (location.hash.startsWith('#/deal/')) location.hash = '#/';
+  else render();
+}
+
+// The search box answers every keystroke; the selects answer on change
+// (their native event — 'input' alone is not reliable for selects).
+q.addEventListener('input', onToolbar);
+for (const el of [category, store, mindisc, sort]) {
+  el.addEventListener('change', onToolbar);
 }
 window.addEventListener('hashchange', render);
 render();

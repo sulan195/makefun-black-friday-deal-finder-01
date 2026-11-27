@@ -24,8 +24,8 @@
     }
   },
   {
-    "file": "4-filter-50.jpg",
-    "path": "?mindisc=50#/",
+    "file": "4-search-airpods.jpg",
+    "path": "?q=airpods&mindisc=20#/",
     "viewport": {
       "height": 800,
       "width": 1280

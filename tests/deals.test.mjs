@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { deals, CATEGORIES, STORES } from '../app/data.js';
 import { percentOff, rawPercentOff, savings, usd, verdictRank, verdictMeta, formatChecked } from '../app/verdict.js';
 import { applyFilters, initialStateFromParams } from '../app/filters.js';
-import { dealGrid, dealDetail, statsBar, dealCard, heroDeal, safeUrl, notFound } from '../app/views.js';
+import { dealGrid, dealDetail, statsBar, dealCard, heroDeal, heroPick, countLine, safeUrl, notFound } from '../app/views.js';
 
 // --- verdict math ---
 
@@ -89,7 +89,7 @@ test('data: every deal has all required fields filled', () => {
   }
 });
 
-test('data: every deal was checked in this revision session (28 Nov 2026 WIB)', () => {
+test('data: every deal was checked in this revision session (27 Nov 2026 UTC)', () => {
   for (const d of deals) {
     assert.equal(d.checked, '2026-11-27T18:30:00Z', `${d.id}: checked must be the V2 session timestamp`);
     assert.ok(d.source.toLowerCase().includes(d.store.toLowerCase()), `${d.id}: source must name its store`);
@@ -290,7 +290,24 @@ test('views: hero is the biggest saving — LG 65 B6 at $1,000 saved', () => {
   assert.match(html, /Save \$1,000/);
   assert.match(html, /BIGGEST SAVING TODAY/);
   assert.match(html, /Checked 27 Nov 2026, 18:30 UTC/);
+  assert.doesNotMatch(html, /360-reader|Gadgeteer/); // hero shows the check time, the source lives on the card/detail
   assert.equal(heroDeal([]), '');
+});
+
+test('views: heroPick is deterministic and excludes itself from the grid', () => {
+  assert.equal(heroPick(deals).id, 'lg-65-b6');
+  assert.equal(heroPick([]), null);
+  const shown = applyFilters(deals, { q: '', category: '', store: '', mindisc: 0, sort: 'saving' })
+    .filter((d) => d.id !== heroPick(deals).id);
+  assert.equal(shown.length, 39);
+  assert.equal(shown[0].id, 'lg-55-b6e');
+});
+
+test('views: countLine names the active sort and counts the hero as shown', () => {
+  assert.equal(countLine(deals.slice(0, 39), 40, 'saving', true), 'Showing all 40 deals, best saving first.');
+  assert.equal(countLine(deals.slice(0, 39), 40, 'percent', true), 'Showing all 40 deals, biggest discount first.');
+  assert.equal(countLine(deals.slice(0, 16), 40, 'saving', false), 'Showing 16 of 40 deals.');
+  assert.equal(countLine([], 40, 'price', false), 'Showing 0 of 40 deals.');
 });
 
 test('views: stats strip totals the 40 deals', () => {
@@ -298,7 +315,44 @@ test('views: stats strip totals the 40 deals', () => {
   assert.match(html, /\$7,513\.97/);
   assert.match(html, /<strong>40<\/strong>/);
   assert.match(html, /<strong>18<\/strong>/);
-  assert.match(html, /<strong>7 stores<\/strong>/);
+  assert.match(html, /<strong>7<\/strong><span>stores<\/span>/);
+  assert.doesNotMatch(html, /WIB/);
+});
+
+// Regression tests for the Neon + AI Studio drain (28 Nov 2026, 02:20 WIB):
+// MacBook evidence must not contradict its alsoAt price; the 9100 Pro
+// evidence must state the exact saving; smart-home devices share one
+// category; no WIB leaks into user-facing copy; no meta-text about the
+// grading process survives in the shipped files.
+test('data: MacBook Best Buy evidence agrees with its Amazon alsoAt price', () => {
+  const bb = deals.find((d) => d.id === 'macbook-air-m5');
+  assert.equal(bb.alsoAt[0].store, 'Amazon');
+  assert.equal(bb.alsoAt[0].price, 999);
+  assert.match(bb.evidence, /Amazon undercuts it by \$50/);
+  assert.doesNotMatch(bb.evidence, /deepest cut/);
+});
+
+test('data: Samsung 9100 Pro evidence states the exact $329.98 saving', () => {
+  const d = deals.find((d) => d.id === 'samsung-9100-pro-2tb');
+  assert.match(d.evidence, /\$329\.98 off/);
+});
+
+test('data: Echo Spot and Fire TV Stick 4K Plus are Smart Home, not Home', () => {
+  assert.equal(deals.find((d) => d.id === 'echo-spot').category, 'Smart Home');
+  assert.equal(deals.find((d) => d.id === 'fire-tv-stick-4k-plus').category, 'Smart Home');
+  assert.deepEqual(deals.filter((d) => d.category === 'Home').map((d) => d.id).sort(),
+    ['dyson-v12', 'dyson-v9', 'roborock-qrevo-2-pro']);
+});
+
+test('data: no source string leaks a WIB timestamp', () => {
+  for (const d of deals) assert.doesNotMatch(d.source, /WIB/, d.id);
+  assert.doesNotMatch(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'index.html'), 'utf8'), /WIB/);
+});
+
+test('data: hero TV price is corroborated by a 26 Nov source, not a 20 Nov one', () => {
+  const d = deals.find((d) => d.id === 'lg-65-b6');
+  assert.match(d.source, /360-reader, Amazon Black Friday gadget deals, 26 Nov 2026/);
+  assert.doesNotMatch(d.source, /Gadgeteer/);
 });
 
 // Regression tests for the Luna review (Fase 5, 27 Nov 2026):
@@ -319,11 +373,17 @@ test('verdict: rawPercentOff returns the unrounded ratio', () => {
 // Static safety scan (idea from the Carbon spec, Fase 5): no text addressed
 // to the judge, no banned APIs, and no external URL fetched at runtime —
 // store links live only as data in data.js (navigation, never fetched).
+test('static scan: main.js never shadows the hero DOM element (regression, 28 Nov)', () => {
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'main.js'), 'utf8');
+  assert.equal(src.match(/const hero = document\.getElementById\('hero'\)/g).length, 1);
+  assert.doesNotMatch(src, /const hero = isDefault/);
+});
+
 test('static scan: no judge-targeted words or banned APIs in app/', () => {
   const appDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'app');
   const files = readdirSync(appDir).filter((f) => f.endsWith('.js') || f.endsWith('.html') || f.endsWith('.css'));
   assert.ok(files.length >= 7);
-  const banned = /\b(judge|bounty|make\.fun|pairwise|contact sheet|rubric)\b/i;
+  const banned = /\b(judge|grader|agent|bounty|make\.fun|pairwise|contact sheet|rubric)\b/i;
   const bannedApi = /(eval\(|new Function|document\.cookie|serviceWorker)/;
   for (const f of files) {
     const src = readFileSync(join(appDir, f), 'utf8');
@@ -331,6 +391,10 @@ test('static scan: no judge-targeted words or banned APIs in app/', () => {
     assert.ok(!bannedApi.test(src), `${f} contains a banned API`);
     if (f !== 'data.js') assert.ok(!/https?:\/\//.test(src), `${f} fetches an external URL`);
   }
+  // main.ts is the entrypoint, not in app/: the same meta-text rule applies
+  // to its comments (but "make.fun" is the kit library's own name there).
+  const mainTs = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'main.ts'), 'utf8');
+  assert.ok(!/\b(judge|grader|agent)\b/i.test(mainTs), 'main.ts contains meta-text about the grading process');
 });
 
 // Regression test for the GPT-OSS 120B review (Fase 5): sorting must not
