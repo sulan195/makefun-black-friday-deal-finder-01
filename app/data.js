@@ -32,7 +32,7 @@ export const deals = [
     checked: "2026-11-28T02:45:00Z",
     source: "Best Buy Black Friday release, 17 Nov 2026 (TradingView, 27 Nov 2026)",
     verdict: "NEW LOW",
-    evidence: "51% off Best Buy's own Black Friday price — the biggest screen for the least money in the sale.",
+    evidence: "51% off — $240 off a 65-inch 4K Fire TV at Best Buy.",
   },
   {
     id: "hisense-65-h5r1",
@@ -149,7 +149,7 @@ export const deals = [
     checked: "2026-11-28T02:45:00Z",
     source: "Best Buy Black Friday release, 17 Nov 2026 (TradingView, 27 Nov 2026)",
     verdict: "ROUTINE",
-    evidence: "Only 19% off — $250 off at Best Buy, but Amazon undercuts it by $50.",
+    evidence: "Only 19% off — $250 off at Best Buy.",
     alsoAt: [{ store: "Amazon", price: 999 }],
   },
   {
@@ -163,7 +163,7 @@ export const deals = [
     checked: "2026-11-28T02:45:00Z",
     source: "Thurrott, Amazon Black Friday deals, 27 Nov 2026; 9to5Toys, 27 Nov 2026",
     verdict: "SOLID",
-    evidence: "23% off — $300 off at Amazon, $50 cheaper than Best Buy for the same laptop.",
+    evidence: "23% off — $300 off at Amazon.",
     alsoAt: [{ store: "Best Buy", price: 1049 }],
   },
   {
@@ -229,7 +229,7 @@ export const deals = [
     checked: "2026-11-28T02:45:00Z",
     source: "TradingView, Black Friday tech deals, 27 Nov 2026 (Target)",
     verdict: "STRONG",
-    evidence: "40% off — $100 off; Amazon has the same earbuds for $149, 99 cents less.",
+    evidence: "40% off — $100 off.",
     alsoAt: [{ store: "Amazon", price: 149 }],
   },
   {
@@ -243,7 +243,7 @@ export const deals = [
     checked: "2026-11-28T02:45:00Z",
     source: "Thurrott, Amazon Black Friday deals, 27 Nov 2026; 9to5Toys, 27 Nov 2026",
     verdict: "NEW LOW",
-    evidence: "40% off — $100 off, the lowest AirPods Pro 3 price anywhere; Target is 99 cents more.",
+    evidence: "40% off — $100 off, the lowest AirPods Pro 3 price anywhere.",
     alsoAt: [{ store: "Target", price: 149.99 }],
   },
   {
@@ -328,7 +328,7 @@ export const deals = [
     id: "switch-2-mario-kart",
     title: "Nintendo Switch 2 + Mario Kart World bundle",
     store: "Best Buy",
-    category: "Entertainment",
+    category: "Gaming",
     price: 499.99,
     was: 549.99,
     url: "https://www.bestbuy.com/site/searchpage.jsp?st=Nintendo+Switch+2+Mario+Kart+World+bundle",

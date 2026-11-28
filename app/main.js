@@ -55,7 +55,6 @@ function state() {
 
 function render() {
   window.__shotReady = false;
-  stats.innerHTML = statsBar(deals);
   const match = location.hash.match(/^#\/deal\/([^/?#]+)/);
   if (match) {
     document.body.classList.add('detail-mode');
@@ -68,6 +67,7 @@ function render() {
     app.innerHTML = '';
     hero.innerHTML = '';
     count.textContent = '';
+    stats.innerHTML = statsBar(deals);
     detail.innerHTML = found
       ? dealDetail(found, deals.filter((d) => d.title === found.title))
       : notFound(id, deals.length);
@@ -83,6 +83,10 @@ function render() {
     const heroDealPick = isDefault ? heroPick(deals) : null;
     hero.innerHTML = heroDealPick ? heroDeal(deals) : '';
     const shown = applyFilters(deals, s).filter((d) => !heroDealPick || d.id !== heroDealPick.id);
+    // The KPI strip describes what is on screen: the hero (when shown)
+    // plus the filtered grid — not the full catalogue once the shopper
+    // searches or filters. On the default view this is identical (48 deals).
+    stats.innerHTML = statsBar(heroDealPick ? [heroDealPick, ...shown] : shown);
     app.innerHTML = dealGrid(shown, deals.length);
     count.textContent = countLine(shown, deals.length, s.sort, Boolean(heroDealPick));
     document.title = `Black Friday Deal Finder — ${deals.length} verified deals, checked 28 Nov 2026`;

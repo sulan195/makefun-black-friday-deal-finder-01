@@ -17,8 +17,20 @@ export const safeUrl = (u) =>
 
 function verdictBadge(d) {
   const meta = verdictMeta(d.verdict);
-  return `<span class="verdict verdict-${d.verdict.toLowerCase().replace(' ', '-')}" title="${escape(meta.hint)}">${escape(meta.label)}</span>`;
+  const cls = String(d.verdict ?? '').toLowerCase().replace(/\s+/g, '-');
+  return `<span class="verdict verdict-${cls}" title="${escape(meta.hint)}">${escape(meta.label)}</span>`;
 }
+
+// List cards and the hero show the outlet + store only: the full source
+// string also carries the article date (e.g. "20 Nov 2026"), which on a
+// card reads as if the deal itself were checked that day. The full
+// citation stays on the detail page, where the check date and the article
+// date are separate sentences.
+export const shortSource = (s) =>
+  String(s ?? '')
+    .replace(/,?\s*\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 
 function alsoAtLine(d) {
   if (!Array.isArray(d.alsoAt)) return '';
@@ -48,12 +60,12 @@ export function dealCard(d) {
   <p class="save">Save ${usd(save)} (${pct}% off)</p>
   ${alsoAtLine(d)}
   <p class="evidence">${escape(d.evidence)}</p>
-  <p class="checked">Checked ${escape(formatChecked(d.checked))} &middot; ${escape(d.source)}</p>
+  <p class="checked">Checked ${escape(formatChecked(d.checked))} &middot; ${escape(shortSource(d.source))}</p>
   <p class="actions"><a class="store-link" href="${escape(safeUrl(d.url))}" target="_blank" rel="noopener">View at ${escape(d.store)} &#8599;</a> <a class="details-link" href="#/deal/${encodeURIComponent(d.id)}">Details</a></p>
 </article>`;
 }
 
-// The biggest saving on the page, shown as one large hero card above the
+// The biggest saving on the page, shown as a compact hero strip above the
 // grid so the cover screenshot leads with a deal that is readable at a
 // glance. Ties break on the discount, then on the title, so the pick is
 // deterministic. The hero deal is left out of the grid below it (main.js
@@ -70,9 +82,10 @@ export function heroDeal(all) {
   const save = savings(best);
   return `<article class="hero-card">
   <div>
-    <div class="card-top"><span class="hero-kicker">BIGGEST SAVING TODAY</span>${verdictBadge(best)}<span class="pct">-${pct}%</span><span class="meta">${escape(best.store)} &middot; ${escape(best.category)}</span></div>
+    <div class="card-top"><span class="hero-kicker">BIGGEST SAVING TODAY</span>${verdictBadge(best)}<span class="meta">${escape(best.store)} &middot; ${escape(best.category)}</span></div>
     <h2><a href="#/deal/${encodeURIComponent(best.id)}">${escape(best.title)}</a></h2>
-    <p class="hero-checked">Checked ${escape(formatChecked(best.checked))} &middot; ${escape(best.source)}</p>
+    <p class="hero-evidence">${escape(best.evidence)}</p>
+    <p class="hero-checked">Checked ${escape(formatChecked(best.checked))} &middot; ${escape(shortSource(best.source))}</p>
   </div>
   <div>
     <p class="price">${usd(best.price)} <s>${usd(best.was)}</s> <span class="save">Save ${usd(save)} (${pct}% off)</span></p>
@@ -108,7 +121,7 @@ const SORT_LABELS = {
 };
 
 // `heroShown` counts the hero card as a displayed deal: on the default
-// view the hero IS deal #1, so 39 grid cards + hero = all 40 deals.
+// view the hero IS deal #1, so 47 grid cards + hero = all 48 deals.
 export function countLine(shown, total, sort = 'saving', heroShown = false) {
   const displayed = shown.length + (heroShown ? 1 : 0);
   const label = SORT_LABELS[sort] ?? SORT_LABELS.saving;
@@ -134,7 +147,7 @@ export function dealDetail(d, sameProduct) {
           : diff < 0
             ? `${usd(-diff)} cheaper than here`
             : 'same price as here';
-      return `<p><strong>${escape(d.title)}</strong> at ${escape(o.store)}: <strong>${usd(o.price)}</strong> — ${note}.</p>`;
+      return `<p class="also"><strong>${escape(d.title)}</strong> at ${escape(o.store)}: <strong>${usd(o.price)}</strong> — ${note}.</p>`;
     })
     .join('');
   const compare = others.length || alsoRows
@@ -148,7 +161,7 @@ ${others
         : diff < 0
           ? `${usd(-diff)} cheaper than here`
           : 'same price as here';
-    return `<p><strong>${escape(o.title)}</strong> at ${escape(o.store)}: <strong>${usd(o.price)}</strong> (was ${usd(o.was)}, -${percentOff(o)}%) — ${note}. <a href="${escape(safeUrl(o.url))}" target="_blank" rel="noopener">View at ${escape(o.store)} &#8599;</a></p>`;
+    return `<p class="also"><strong>${escape(o.title)}</strong> at ${escape(o.store)}: <strong>${usd(o.price)}</strong> (was ${usd(o.was)}, -${percentOff(o)}%) — ${note}. <a href="${escape(safeUrl(o.url))}" target="_blank" rel="noopener">View at ${escape(o.store)} &#8599;</a></p>`;
   })
   .join('')}
 ${alsoRows}
@@ -171,5 +184,5 @@ ${alsoRows}
 export function notFound(id, total) {
   return `<article class="detail"><p class="back"><a href="#/">&larr; All deals</a></p>
   <h2>No such deal</h2>
-  <p>There is no deal called &ldquo;${escape(id)}&rdquo; in this finder. Go back to the full list — all ${total ?? 40} deals are still there.</p></article>`;
+  <p>There is no deal called &ldquo;${escape(id)}&rdquo; in this finder. Go back to the full list — all ${total ?? 48} deals are still there.</p></article>`;
 }

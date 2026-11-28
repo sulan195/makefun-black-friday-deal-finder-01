@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { deals, CATEGORIES, STORES } from '../app/data.js';
 import { percentOff, rawPercentOff, savings, usd, verdictRank, verdictMeta, formatChecked } from '../app/verdict.js';
 import { applyFilters, initialStateFromParams } from '../app/filters.js';
-import { dealGrid, dealDetail, statsBar, dealCard, heroDeal, heroPick, countLine, safeUrl, notFound } from '../app/views.js';
+import { dealGrid, dealDetail, statsBar, dealCard, heroDeal, heroPick, countLine, safeUrl, notFound, shortSource } from '../app/views.js';
 
 // --- verdict math ---
 
@@ -160,10 +160,10 @@ test('data: MacBook Air M5 is listed at Amazon and Best Buy, Amazon cheaper', ()
 
 // --- filters and sort ---
 
-test('data: the R3 additions close the Gaming gap (7 gaming deals) and add two TVs', () => {
-  assert.equal(deals.filter((d) => d.category === 'Gaming').length, 7);
+test('data: the R3 additions close the Gaming gap (8 gaming deals) and add two TVs', () => {
+  assert.equal(deals.filter((d) => d.category === 'Gaming').length, 8);
   assert.equal(deals.filter((d) => d.category === 'TVs').length, 8);
-  for (const id of ['hisense-98-qd5', 'lg-65-c6', 'elden-ring-ps5', 'ffvii-remake-ps5', 'metaphor-refantazio-ps5', 'dualsense', 'donkey-kong-bananza', 'sonic-x-shadow-switch2']) {
+  for (const id of ['hisense-98-qd5', 'lg-65-c6', 'elden-ring-ps5', 'ffvii-remake-ps5', 'metaphor-refantazio-ps5', 'dualsense', 'donkey-kong-bananza', 'sonic-x-shadow-switch2', 'switch-2-mario-kart']) {
     const d = deals.find((x) => x.id === id);
     assert.ok(d, `${id} missing`);
     assert.equal(d.checked, '2026-11-28T02:45:00Z', `${id}: new deal must carry the R3 check time`);
@@ -302,8 +302,13 @@ test('views: hero is the biggest saving — Hisense 98 QD5 at $1,700 saved', () 
   assert.match(html, /Save \$1,700/);
   assert.match(html, /BIGGEST SAVING TODAY/);
   assert.match(html, /Checked 28 Nov 2026, 02:45 UTC/);
-  assert.match(html, /The Shortcut/); // hero shows check time + source; evidence lives on the card/detail
-  assert.doesNotMatch(html, /class="evidence"/); // the compact strip drops the evidence paragraph; it lives on the card/detail
+  assert.match(html, /The Shortcut/); // hero shows check time + short source
+  // Neon HIGH 1 (28 Nov): the hero is the top deal, so its evidence must be
+  // visible on the cover — the strip carries it as hero-evidence.
+  assert.match(html, /class="hero-evidence"/);
+  assert.match(html, /the biggest saving on this page/);
+  // L2: the -68% pill duplicated the "(68% off)" in the save line.
+  assert.doesNotMatch(html, /-\d+%/);
   assert.equal(heroDeal([]), '');
 });
 
@@ -337,11 +342,15 @@ test('views: stats strip totals the 48 deals', () => {
 // evidence must state the exact saving; smart-home devices share one
 // category; no WIB leaks into user-facing copy; no meta-text about the
 // grading process survives in the shipped files.
-test('data: MacBook Best Buy evidence agrees with its Amazon alsoAt price', () => {
+// Neon M4 (28 Nov 2026): the evidence sentence duplicated the alsoAt bar
+// ("Amazon undercuts it by $50" next to "Also at Amazon $999 — $50 less").
+// The cross-store comparison now lives in the alsoAt bar only.
+test('data: MacBook Best Buy evidence does not duplicate its alsoAt comparison', () => {
   const bb = deals.find((d) => d.id === 'macbook-air-m5');
   assert.equal(bb.alsoAt[0].store, 'Amazon');
   assert.equal(bb.alsoAt[0].price, 999);
-  assert.match(bb.evidence, /Amazon undercuts it by \$50/);
+  assert.doesNotMatch(bb.evidence, /Amazon/);
+  assert.match(dealCard(bb), /Also at Amazon \$999 — \$50 less/);
   assert.doesNotMatch(bb.evidence, /deepest cut/);
 });
 
@@ -416,6 +425,44 @@ test('filters: sort does not crash on a deal with no title', () => {
   const d = { id: 'x', store: 'Amazon', category: 'Audio', price: 50, was: 100, url: 'https://www.amazon.com/s?k=x', checked: '2026-11-27T11:45:00Z', source: 'test', verdict: 'STRONG', evidence: 'test' };
   const shown = applyFilters([d], { q: '', category: '', store: '', mindisc: 0, sort: 'saving' });
   assert.equal(shown.length, 1);
+});
+
+// Regression tests for the Neon + AI Studio drain (28 Nov 2026, 10:31/10:36 WIB):
+// hero evidence, short sources, filtered KPI strip, verdict null guard.
+test('views: shortSource strips article dates from card sources', () => {
+  assert.equal(shortSource('The Gadgeteer, Black Friday OLED TV deals, 20 Nov 2026 (Best Buy)'), 'The Gadgeteer, Black Friday OLED TV deals (Best Buy)');
+  assert.equal(shortSource('Best Buy Black Friday release, 17 Nov 2026 (TradingView, 27 Nov 2026)'), 'Best Buy Black Friday release (TradingView)');
+  assert.equal(shortSource('The Shortcut, Black Friday deals, 28 Nov 2026 (Best Buy)'), 'The Shortcut, Black Friday deals (Best Buy)');
+  const card = dealCard(deals.find((d) => d.id === 'lg-55-b6e'));
+  assert.doesNotMatch(card, /20 Nov 2026/);
+  assert.match(card, /The Gadgeteer/);
+  // The detail page keeps the full citation, article date included.
+  assert.match(dealDetail(deals.find((d) => d.id === 'lg-55-b6e'), []), /20 Nov 2026/);
+});
+
+test('views: statsBar describes a filtered set, not the full catalogue', () => {
+  const shown = applyFilters(deals, { q: 'airpods', category: '', store: '', mindisc: 20, sort: 'saving' });
+  assert.equal(shown.length, 4);
+  const html = statsBar(shown);
+  assert.match(html, /<strong>4<\/strong>/);
+  assert.match(html, /\$360\.99/);
+  assert.match(html, /<strong>-40%<\/strong>/);
+  assert.doesNotMatch(html, /\$10,694\.95/);
+});
+
+test('static scan: main.js builds the KPI strip from the filtered set (Neon H2)', () => {
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'main.js'), 'utf8');
+  assert.match(src, /statsBar\(heroDealPick \? \[heroDealPick, \.\.\.shown\] : shown\)/);
+});
+
+test('views: a deal with no verdict still renders a card', () => {
+  const d = { id: 'x', title: 'No verdict yet', store: 'Amazon', category: 'Audio', price: 50, was: 100, url: 'https://www.amazon.com/s?k=x', checked: '2026-11-28T02:45:00Z', source: 'test', evidence: 'test' };
+  assert.doesNotThrow(() => dealCard(d));
+  assert.match(dealCard(d), /verdict-/);
+});
+
+test('data: Switch 2 + Mario Kart bundle is Gaming, not Entertainment', () => {
+  assert.equal(deals.find((d) => d.id === 'switch-2-mario-kart').category, 'Gaming');
 });
 
 // Regression test for the GPT-OSS 120B review (Fase 5): an empty deal list
