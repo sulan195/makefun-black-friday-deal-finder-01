@@ -85,7 +85,7 @@ function render() {
     const shown = applyFilters(deals, s).filter((d) => !heroDealPick || d.id !== heroDealPick.id);
     // The KPI strip describes what is on screen: the hero (when shown)
     // plus the filtered grid — not the full catalogue once the shopper
-    // searches or filters. On the default view this is identical (48 deals).
+    // searches or filters. On the default view this is identical (69 deals).
     stats.innerHTML = statsBar(heroDealPick ? [heroDealPick, ...shown] : shown);
     app.innerHTML = dealGrid(shown, deals.length);
     count.textContent = countLine(shown, deals.length, s.sort, Boolean(heroDealPick));

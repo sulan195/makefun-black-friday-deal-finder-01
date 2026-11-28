@@ -121,7 +121,7 @@ const SORT_LABELS = {
 };
 
 // `heroShown` counts the hero card as a displayed deal: on the default
-// view the hero IS deal #1, so 47 grid cards + hero = all 48 deals.
+// view the hero IS deal #1, so 68 grid cards + hero = all 69 deals.
 export function countLine(shown, total, sort = 'saving', heroShown = false) {
   const displayed = shown.length + (heroShown ? 1 : 0);
   const label = SORT_LABELS[sort] ?? SORT_LABELS.saving;
@@ -184,5 +184,5 @@ ${alsoRows}
 export function notFound(id, total) {
   return `<article class="detail"><p class="back"><a href="#/">&larr; All deals</a></p>
   <h2>No such deal</h2>
-  <p>There is no deal called &ldquo;${escape(id)}&rdquo; in this finder. Go back to the full list — all ${total ?? 48} deals are still there.</p></article>`;
+  <p>There is no deal called &ldquo;${escape(id)}&rdquo; in this finder. Go back to the full list — all ${total ?? 69} deals are still there.</p></article>`;
 }
