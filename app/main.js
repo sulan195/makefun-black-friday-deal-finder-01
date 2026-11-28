@@ -85,7 +85,7 @@ function render() {
     const shown = applyFilters(deals, s).filter((d) => !heroDealPick || d.id !== heroDealPick.id);
     app.innerHTML = dealGrid(shown, deals.length);
     count.textContent = countLine(shown, deals.length, s.sort, Boolean(heroDealPick));
-    document.title = `Black Friday Deal Finder — ${deals.length} verified deals, checked 27 Nov 2026`;
+    document.title = `Black Friday Deal Finder — ${deals.length} verified deals, checked 28 Nov 2026`;
   }
   window.__shotReady = true;
 }

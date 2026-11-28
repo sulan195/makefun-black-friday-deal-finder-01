@@ -69,16 +69,15 @@ export function heroDeal(all) {
   const pct = percentOff(best);
   const save = savings(best);
   return `<article class="hero-card">
-  <p class="hero-kicker">BIGGEST SAVING TODAY</p>
-  <div class="card-top">${verdictBadge(best)}<span class="pct">-${pct}%</span></div>
-  <h2><a href="#/deal/${encodeURIComponent(best.id)}">${escape(best.title)}</a></h2>
-  <p class="meta">${escape(best.store)} &middot; ${escape(best.category)}</p>
-  <p class="price big">${usd(best.price)} <s>${usd(best.was)}</s></p>
-  <p class="save">Save ${usd(save)} (${pct}% off)</p>
-  ${alsoAtLine(best)}
-  <p class="evidence">${escape(best.evidence)}</p>
-  <p class="checked">Checked ${escape(formatChecked(best.checked))}</p>
-  <p class="actions"><a class="store-link" href="${escape(safeUrl(best.url))}" target="_blank" rel="noopener">View at ${escape(best.store)} &#8599;</a> <a class="details-link" href="#/deal/${encodeURIComponent(best.id)}">Details</a></p>
+  <div>
+    <div class="card-top"><span class="hero-kicker">BIGGEST SAVING TODAY</span>${verdictBadge(best)}<span class="pct">-${pct}%</span><span class="meta">${escape(best.store)} &middot; ${escape(best.category)}</span></div>
+    <h2><a href="#/deal/${encodeURIComponent(best.id)}">${escape(best.title)}</a></h2>
+    <p class="hero-checked">Checked ${escape(formatChecked(best.checked))} &middot; ${escape(best.source)}</p>
+  </div>
+  <div>
+    <p class="price">${usd(best.price)} <s>${usd(best.was)}</s> <span class="save">Save ${usd(save)} (${pct}% off)</span></p>
+    <p class="actions"><a class="store-link" href="${escape(safeUrl(best.url))}" target="_blank" rel="noopener">View at ${escape(best.store)} &#8599;</a> <a class="details-link" href="#/deal/${encodeURIComponent(best.id)}">Details</a></p>
+  </div>
 </article>`;
 }
 

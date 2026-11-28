@@ -65,14 +65,15 @@ test('verdictMeta: unknown verdicts degrade gracefully', () => {
 test('formatChecked renders the UTC check time', () => {
   assert.equal(formatChecked('2026-11-27T11:45:00Z'), '27 Nov 2026, 11:45 UTC');
   assert.equal(formatChecked('2026-11-27T18:30:00Z'), '27 Nov 2026, 18:30 UTC');
+  assert.equal(formatChecked('2026-11-28T02:45:00Z'), '28 Nov 2026, 02:45 UTC');
   assert.equal(formatChecked('not-a-date'), 'not-a-date');
 });
 
 // --- data validation: every deal must be real, complete and consistent ---
 
-test('data: 40 deals, unique ids', () => {
-  assert.equal(deals.length, 40);
-  assert.equal(new Set(deals.map((d) => d.id)).size, 40);
+test('data: 48 deals, unique ids', () => {
+  assert.equal(deals.length, 48);
+  assert.equal(new Set(deals.map((d) => d.id)).size, 48);
 });
 
 test('data: every deal has all required fields filled', () => {
@@ -85,13 +86,13 @@ test('data: every deal has all required fields filled', () => {
     assert.ok(CATEGORIES.includes(d.category), `${d.id}: unknown category ${d.category}`);
     assert.ok(STORES.includes(d.store), `${d.id}: unknown store ${d.store}`);
     assert.ok(['NEW LOW', 'STRONG', 'SOLID', 'ROUTINE'].includes(d.verdict), `${d.id}: unknown verdict`);
-    assert.ok(d.checked.startsWith('2026-11-27'), `${d.id}: checked date must be 27 Nov 2026`);
+    assert.ok(d.checked.startsWith('2026-11-28'), `${d.id}: checked date must be 28 Nov 2026`);
   }
 });
 
-test('data: every deal was checked in this revision session (27 Nov 2026 UTC)', () => {
+test('data: every deal was checked in this revision session (28 Nov 2026 UTC)', () => {
   for (const d of deals) {
-    assert.equal(d.checked, '2026-11-27T18:30:00Z', `${d.id}: checked must be the V2 session timestamp`);
+    assert.equal(d.checked, '2026-11-28T02:45:00Z', `${d.id}: checked must be the R3 session timestamp`);
     assert.ok(d.source.toLowerCase().includes(d.store.toLowerCase()), `${d.id}: source must name its store`);
   }
 });
@@ -106,7 +107,7 @@ test('data: verdicts follow the thresholds (NEW LOW >=50% or documented lowest)'
   }
   const counts = {};
   for (const d of deals) counts[d.verdict] = (counts[d.verdict] ?? 0) + 1;
-  assert.deepEqual(counts, { 'NEW LOW': 18, STRONG: 13, SOLID: 7, ROUTINE: 2 });
+  assert.deepEqual(counts, { 'NEW LOW': 23, STRONG: 14, SOLID: 9, ROUTINE: 2 });
 });
 
 test('data: alsoAt entries are real second-store prices, never the deal store', () => {
@@ -139,7 +140,7 @@ test('data: discounts add up — the shown percent matches the two prices', () =
   for (const d of deals) {
     const pct = Math.round((1 - d.price / d.was) * 100);
     assert.equal(percentOff(d), pct, `${d.id}: percent mismatch`);
-    assert.ok(pct >= 9 && pct <= 67, `${d.id}: implausible discount ${pct}%`);
+    assert.ok(pct >= 9 && pct <= 71, `${d.id}: implausible discount ${pct}%`);
   }
 });
 
@@ -158,6 +159,17 @@ test('data: MacBook Air M5 is listed at Amazon and Best Buy, Amazon cheaper', ()
 });
 
 // --- filters and sort ---
+
+test('data: the R3 additions close the Gaming gap (7 gaming deals) and add two TVs', () => {
+  assert.equal(deals.filter((d) => d.category === 'Gaming').length, 7);
+  assert.equal(deals.filter((d) => d.category === 'TVs').length, 8);
+  for (const id of ['hisense-98-qd5', 'lg-65-c6', 'elden-ring-ps5', 'ffvii-remake-ps5', 'metaphor-refantazio-ps5', 'dualsense', 'donkey-kong-bananza', 'sonic-x-shadow-switch2']) {
+    const d = deals.find((x) => x.id === id);
+    assert.ok(d, `${id} missing`);
+    assert.equal(d.checked, '2026-11-28T02:45:00Z', `${id}: new deal must carry the R3 check time`);
+    assert.ok(d.source.toLowerCase().includes(d.store.toLowerCase()), `${id}: source must name its store`);
+  }
+});
 
 test('filters: search "airpods" finds the four AirPods listings', () => {
   const shown = applyFilters(deals, { q: 'airpods', category: '', store: '', mindisc: 0, sort: 'saving' });
@@ -191,9 +203,9 @@ test('data: every store URL is an https: link', () => {
   for (const d of deals) assert.match(d.url, /^https:\/\//, d.id);
 });
 
-test('filters: 50%-or-more keeps exactly sixteen deals', () => {
+test('filters: 50%-or-more keeps exactly twenty-one deals', () => {
   const shown = applyFilters(deals, { q: '', category: '', store: '', mindisc: 50, sort: 'saving' });
-  assert.equal(shown.length, 16);
+  assert.equal(shown.length, 21);
   assert.ok(shown.every((d) => percentOff(d) >= 50));
 });
 
@@ -205,23 +217,23 @@ test('filters: discount boundary at exactly 50% is kept', () => {
 
 test('filters: category plus store combine', () => {
   const shown = applyFilters(deals, { q: '', category: 'TVs', store: 'Best Buy', mindisc: 0, sort: 'saving' });
-  assert.deepEqual(shown.map((d) => d.id).sort(), ['insignia-55-qf', 'lg-55-b6e', 'tcl-65-s4cf']);
+  assert.deepEqual(shown.map((d) => d.id).sort(), ['hisense-98-qd5', 'insignia-55-qf', 'lg-55-b6e', 'lg-65-c6', 'tcl-65-s4cf']);
 });
 
-test('sort: biggest saving first is the LG 65 B6 ($1,000 saved)', () => {
+test('sort: biggest saving first is the Hisense 98 QD5 ($1,700 saved)', () => {
   const shown = applyFilters(deals, { q: '', category: '', store: '', mindisc: 0, sort: 'saving' });
-  assert.equal(shown[0].id, 'lg-65-b6');
-  assert.equal(savings(shown[0]), 1000);
+  assert.equal(shown[0].id, 'hisense-98-qd5');
+  assert.equal(savings(shown[0]), 1700);
 });
 
-test('sort: biggest percent first is Beats Studio Pro at 67%', () => {
+test('sort: biggest percent first is Metaphor: ReFantazio at 71%', () => {
   const shown = applyFilters(deals, { q: '', category: '', store: '', mindisc: 0, sort: 'percent' });
-  assert.equal(shown[0].id, 'beats-studio-pro');
+  assert.equal(shown[0].id, 'metaphor-refantazio-ps5');
 });
 
-test('sort: lowest price first is the $18 AirTag 2', () => {
+test('sort: lowest price first is the $14.99 Final Fantasy VII Remake Intergrade', () => {
   const shown = applyFilters(deals, { q: '', category: '', store: '', mindisc: 0, sort: 'price' });
-  assert.equal(shown[0].id, 'airtag-2');
+  assert.equal(shown[0].id, 'ffvii-remake-ps5');
 });
 
 test('sort: verdict order puts NEW LOW before ROUTINE', () => {
@@ -284,37 +296,38 @@ test('views: list cards show the second-store price where one exists', () => {
   assert.doesNotMatch(dealCard(plain), /Also at/);
 });
 
-test('views: hero is the biggest saving — LG 65 B6 at $1,000 saved', () => {
+test('views: hero is the biggest saving — Hisense 98 QD5 at $1,700 saved', () => {
   const html = heroDeal(deals);
-  assert.match(html, /LG 65-inch B6 OLED AI 4K TV/);
-  assert.match(html, /Save \$1,000/);
+  assert.match(html, /Hisense 98-inch QD5 QLED 4K TV/);
+  assert.match(html, /Save \$1,700/);
   assert.match(html, /BIGGEST SAVING TODAY/);
-  assert.match(html, /Checked 27 Nov 2026, 18:30 UTC/);
-  assert.doesNotMatch(html, /360-reader|Gadgeteer/); // hero shows the check time, the source lives on the card/detail
+  assert.match(html, /Checked 28 Nov 2026, 02:45 UTC/);
+  assert.match(html, /The Shortcut/); // hero shows check time + source; evidence lives on the card/detail
+  assert.doesNotMatch(html, /class="evidence"/); // the compact strip drops the evidence paragraph; it lives on the card/detail
   assert.equal(heroDeal([]), '');
 });
 
 test('views: heroPick is deterministic and excludes itself from the grid', () => {
-  assert.equal(heroPick(deals).id, 'lg-65-b6');
+  assert.equal(heroPick(deals).id, 'hisense-98-qd5');
   assert.equal(heroPick([]), null);
   const shown = applyFilters(deals, { q: '', category: '', store: '', mindisc: 0, sort: 'saving' })
     .filter((d) => d.id !== heroPick(deals).id);
-  assert.equal(shown.length, 39);
-  assert.equal(shown[0].id, 'lg-55-b6e');
+  assert.equal(shown.length, 47);
+  assert.equal(shown[0].id, 'lg-65-c6');
 });
 
 test('views: countLine names the active sort and counts the hero as shown', () => {
-  assert.equal(countLine(deals.slice(0, 39), 40, 'saving', true), 'Showing all 40 deals, best saving first.');
-  assert.equal(countLine(deals.slice(0, 39), 40, 'percent', true), 'Showing all 40 deals, biggest discount first.');
-  assert.equal(countLine(deals.slice(0, 16), 40, 'saving', false), 'Showing 16 of 40 deals.');
-  assert.equal(countLine([], 40, 'price', false), 'Showing 0 of 40 deals.');
+  assert.equal(countLine(deals.slice(0, 47), 48, 'saving', true), 'Showing all 48 deals, best saving first.');
+  assert.equal(countLine(deals.slice(0, 47), 48, 'percent', true), 'Showing all 48 deals, biggest discount first.');
+  assert.equal(countLine(deals.slice(0, 21), 48, 'saving', false), 'Showing 21 of 48 deals.');
+  assert.equal(countLine([], 48, 'price', false), 'Showing 0 of 48 deals.');
 });
 
-test('views: stats strip totals the 40 deals', () => {
+test('views: stats strip totals the 48 deals', () => {
   const html = statsBar(deals);
-  assert.match(html, /\$7,513\.97/);
-  assert.match(html, /<strong>40<\/strong>/);
-  assert.match(html, /<strong>18<\/strong>/);
+  assert.match(html, /\$10,694\.95/);
+  assert.match(html, /<strong>48<\/strong>/);
+  assert.match(html, /<strong>23<\/strong>/);
   assert.match(html, /<strong>7<\/strong><span>stores<\/span>/);
   assert.doesNotMatch(html, /WIB/);
 });
